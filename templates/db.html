@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>БД: {{ dbname }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-4">
+  <a href="{{ url_for('index') }}" class="btn btn-link">&larr; Назад</a>
+  <h1>БД: {{ dbname }}</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <form method="post" action="{{ url_for('create_table', name=dbname) }}" class="row g-2">
+        <div class="col-md-4">
+          <input required name="table_name" class="form-control" placeholder="Назва таблиці">
+        </div>
+        <div class="col-md-5">
+          <input required name="columns" class="form-control" placeholder="Колонки (col:type,col2:type). Типи: integer, real, char, string, stringinvl, .html-файл">
+        </div>
+        <div class="col-md-3">
+          <button class="btn btn-primary w-100">Створити таблицю</button>
+        </div>
+      </form>
+      <div class="mt-3">
+        <a href="{{ url_for('cross_join_selection', name=dbname) }}" class="btn btn-info">Cross Join таблиць</a>
+      </div>
+    </div>
+  </div>
+
+  <h4>Таблиці</h4>
+  <div class="list-group mb-4">
+    {% for t in tables %}
+      <div class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <a href="{{ url_for('view_table', name=dbname, table=t) }}" class="h6">{{ t }}</a>
+        </div>
+        <form method="post" action="{{ url_for('drop_table', name=dbname, table=t) }}" onsubmit="return confirm('Видалити таблицю?')">
+          <button class="btn btn-sm btn-danger">Видалити</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="list-group-item">Таблиць немає</div>
+    {% endfor %}
+  </div>
+
+  <a class="btn btn-secondary" href="{{ url_for('index') }}">Повернутись до переліку БД</a>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

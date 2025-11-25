@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>{{ tablename }} — {{ dbname }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    td, th { vertical-align: middle; }
+    .validation-hint {
+      font-size: 0.8em;
+      color: #6c757d;
+      margin-top: 2px;
+    }
+    .stringinvl-hint {
+      color: #0d6efd;
+    }
+    .html-hint {
+      color: #198754;
+    }
+  </style>
+</head>
+<body class="container py-4">
+  <a href="{{ url_for('open_db', name=dbname) }}" class="btn btn-link">&larr; Назад до БД</a>
+  <h1>Таблиця: {{ tablename }}</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>id</th>
+        {% for c in columns %}
+          <th>
+            {{ c }}
+            {% if column_types and column_types.get(c) == 'stringinvl' %}
+              <br><small class="text-muted">(формат: слово-слово-слово)</small>
+            {% elif column_types and column_types.get(c) == 'html' %}
+              <br><small class="text-muted">(шлях до .html файлу)</small>
+            {% endif %}
+          </th>
+        {% endfor %}
+        <th>Дії</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td>{{ r['rowid'] }}</td>
+          {% for c in columns %}
+            <td>
+              {{ r[c] }}
+              {% if column_types and column_types.get(c) == 'stringinvl' and r[c] %}
+                {% set value = r[c]|string %}
+                {% if '-' not in value or ' ' in value %}
+                  <br><small class="text-danger">⚠ Невірний формат</small>
+                {% endif %}
+              {% elif column_types and column_types.get(c) == 'html' and r[c] %}
+                {% set value = r[c]|string|lower %}
+                {% if not value.endswith('.html') %}
+                  <br><small class="text-danger">⚠ Не .html файл</small>
+                {% endif %}
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td style="white-space: nowrap;">
+            <form method="post" action="{{ url_for('delete_row', name=dbname, table=tablename, rowid=r['rowid']) }}" style="display:inline" onsubmit="return confirm('Видалити рядок?')">
+              <button class="btn btn-sm btn-danger">Видалити</button>
+            </form>
+            <a class="btn btn-sm btn-secondary" href="{{ url_for('edit_row', name=dbname, table=tablename, rowid=r['rowid']) }}">Редагувати</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ columns|length + 2 }}" class="text-center">Рядків немає</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h5>Додати рядок</h5>
+  <form method="post" action="{{ url_for('insert_row', name=dbname, table=tablename) }}" class="row g-2">
+   {% for c in columns %}
+  <div class="col-md-3">
+    {% if column_types and column_types.get(c) == 'stringinvl' %}
+      <input name="{{ c }}" class="form-control" placeholder="{{ c }}" title="Формат: слово-слово-слово (без пробілів, розділення дефісами)" pattern="[a-zA-Zа-яА-ЯіІїЇєЄ0-9]+(-[a-zA-Zа-yaА-ЯіІїЇєЄ0-9]+)*">
+    {% elif column_types and column_types.get(c) == 'html' %}
+      <input name="{{ c }}" class="form-control" placeholder="{{ c }}" title="Шлях до HTML файлу (повинен закінчуватися на .html)" pattern=".*\.html$">
+    {% elif column_types and column_types.get(c) == 'integer' %}
+      <input name="{{ c }}" type="number" step="1" class="form-control" placeholder="{{ c }}" title="Ціле число">
+    {% elif column_types and column_types.get(c) == 'real' %}
+      <input name="{{ c }}" type="number" step="any" class="form-control" placeholder="{{ c }}" title="Число з плаваючою точкою">
+    {% else %}
+      <input name="{{ c }}" class="form-control" placeholder="{{ c }}">
+    {% endif %}
+
+    {% if column_types and column_types.get(c) == 'stringinvl' %}
+      <div class="validation-hint stringinvl-hint">Формат: слово-слово-слово</div>
+    {% elif column_types and column_types.get(c) == 'html' %}
+      <div class="validation-hint html-hint">Шлях до .html файлу</div>
+    {% elif column_types and column_types.get(c) == 'integer' %}
+      <div class="validation-hint">Ціле число</div>
+    {% elif column_types and column_types.get(c) == 'real' %}
+      <div class="validation-hint">Дійсне число</div>
+    {% endif %}
+  </div>
+{% endfor %}
+    <div class="col-md-2">
+      <button class="btn btn-success w-100">Додати</button>
+    </div>
+  </form>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
